@@ -20,8 +20,13 @@ def part1(text: str) -> int:
     return sum(shortest(barcode) for barcode in text.split())
 
 
+def part2(text: str) -> int:
+    return shortest("".join(text.split()))
+
+
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else "input.txt"
     with open(path) as f:
         text = f.read()
     print(part1(text))
+    print(part2(text))
