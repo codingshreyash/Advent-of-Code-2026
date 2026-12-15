@@ -1,6 +1,5 @@
 import sys
 
-# which sides each shape connects on: (up, down, left, right)
 SHAPES = {
     "|": (True, True, False, False),
     "-": (False, False, True, True),
@@ -20,7 +19,6 @@ def parse(text: str) -> list[list[str]]:
 
 def deduce(grid: list[list[str]]) -> list[list[str]]:
     h, w = len(grid), len(grid[0])
-    # sides[r][c][d] is True/False once we know whether the tile connects that way
     sides = [[[None] * 4 for _ in range(w)] for _ in range(h)]
     todo = []
 
@@ -86,14 +84,12 @@ class Contradiction(Exception):
 
 
 class Board:
-    """Tracks which links between neighbouring tiles are on/off, and can undo."""
-
     def __init__(self, grid: list[list[str]]):
         self.grid = grid
         self.h, self.w = len(grid), len(grid[0])
         cells = [(r, c) for r in range(self.h) for c in range(self.w) if grid[r][c] != "#"]
         self.total = len(cells)
-        self.links = []  # (cell a, cell b)
+        self.links = []
         self.link_id = {}
         self.around = {cell: [] for cell in cells}
         for r, c in cells:
@@ -105,7 +101,6 @@ class Board:
                     self.links.append(((r, c), (nr, nc)))
         self.state = [None] * len(self.links)
         self.used = {cell: 0 for cell in cells}
-        # for the two ends of each unfinished piece of wire: the other end, and its length
         self.far = {cell: cell for cell in cells}
         self.size = {cell: 1 for cell in cells}
         self.undo = []
@@ -139,7 +134,6 @@ class Board:
                     self.remember(self.used, cell)
                     self.used[cell] += 1
                 if self.far[a] == b:
-                    # this closes a loop, which is only ok if it's the whole board
                     if self.size[a] != self.total:
                         raise Contradiction
                 else:
@@ -188,7 +182,6 @@ class Board:
         self.assign(known)
 
     def solve(self) -> bool:
-        # first rule out anything that immediately breaks, then guess
         progress = True
         while progress:
             progress = False

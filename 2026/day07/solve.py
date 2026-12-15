@@ -42,7 +42,6 @@ def part1(text: str) -> str:
 
 
 def equations(rules: list[tuple[str, list[str]]]):
-    # each one says: sum of coeff * location == (x, y)
     for name, words in rules:
         if words[0] == "at":
             x, y = words[1].split(",")
@@ -55,7 +54,6 @@ def equations(rules: list[tuple[str, list[str]]]):
 
 
 def eliminate(rules: list[tuple[str, list[str]]]) -> dict[str, tuple[dict, Fraction, Fraction]]:
-    # solved[a] = (terms, x, y) means a == (x, y) + sum of terms[b] * b
     solved = {}
     for coeffs, (x, y) in equations(rules):
         row = {}

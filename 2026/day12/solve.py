@@ -2,7 +2,6 @@ import heapq
 import sys
 from collections import deque
 
-# sides of a room, and the step that leaves through each one
 UP, DOWN, LEFT, RIGHT = range(4)
 STEP = {UP: (-1, 0), DOWN: (1, 0), LEFT: (0, -1), RIGHT: (0, 1)}
 OPPOSITE = {UP: DOWN, DOWN: UP, LEFT: RIGHT, RIGHT: LEFT}
@@ -19,13 +18,11 @@ def parse(text: str) -> dict[str, tuple[list[str], list[str]]]:
 
 
 def doorways(size: int) -> dict[int, tuple[int, int]]:
-    # every room's four doorways are in the middle of its walls
     mid = size // 2
     return {UP: (0, mid), DOWN: (size - 1, mid), LEFT: (mid, 0), RIGHT: (mid, size - 1)}
 
 
 def mundane_distances(shape: list[str]) -> dict[int, dict[int, int]]:
-    # steps between each pair of doorways of a plain room (missing = no way through)
     size = len(shape)
     doors = doorways(size)
     result = {}
@@ -44,9 +41,6 @@ def mundane_distances(shape: list[str]) -> dict[int, dict[int, int]]:
 
 
 def recursive_distances(layout: list[str], inner: dict[str, dict[int, dict[int, int]]]) -> dict[int, dict[int, int]]:
-    # same thing for a room made of smaller rooms, whose doorway distances we already know.
-    # only the middle room on each wall actually leads anywhere, so the big room
-    # ends up with four doorways just like a plain one.
     size = len(layout)
     doors = doorways(size)
     result = {}
@@ -58,9 +52,7 @@ def recursive_distances(layout: list[str], inner: dict[str, dict[int, dict[int, 
             d, (r, c, at) = heapq.heappop(heap)
             if d > dist[r, c, at]:
                 continue
-            # walk through this room to another of its doorways...
             options = [(d + steps, (r, c, other)) for other, steps in inner[layout[r][c]][at].items()]
-            # ...or step through the doorway into the room next door
             nr, nc = r + STEP[at][0], c + STEP[at][1]
             if 0 <= nr < size and 0 <= nc < size:
                 options.append((d + 1, (nr, nc, OPPOSITE[at])))

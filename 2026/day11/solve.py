@@ -32,7 +32,6 @@ def part1(text: str) -> int:
 
 
 def undo(op: str, x: int, lo: int, hi: int) -> tuple[int, int]:
-    # the range of values that the instruction turns into lo..hi
     if op == "add":
         return lo - x, hi - x
     return x - hi, x - lo
@@ -49,14 +48,12 @@ def tidy(ranges: list[tuple[int, int]]) -> list[tuple[int, int]]:
 
 
 def inputs_for(program: list[tuple[str, int, str | None, int]], target: int) -> list[tuple[int, int]]:
-    # run the program backwards, tracking every value that still ends at target
     ranges = [(target, target)]
     for op, x, compare, y in reversed(program):
         before = []
         for lo, hi in ranges:
             ran_lo, ran_hi = undo(op, x, lo, hi)
             if compare == "<":
-                # ran if acc < y, otherwise left alone
                 ran_hi = min(ran_hi, y - 1)
                 lo = max(lo, y)
             elif compare == ">":

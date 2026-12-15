@@ -18,7 +18,6 @@ def part1(text: str) -> str:
 
 
 def letter(seed: str, pos: int) -> str:
-    # walk back through the copies until we land inside the seed
     while pos > len(seed):
         rest = pos - len(seed)
         n = (isqrt(8 * rest) + 1) // 2

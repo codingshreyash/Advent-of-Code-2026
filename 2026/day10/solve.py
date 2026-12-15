@@ -26,7 +26,6 @@ def steps_to_shelter(region: list[str], start: tuple[int, int]) -> int:
 
 
 def fewest(region: list[str]) -> int:
-    # every robot is walled off in its own room with its own shelter
     return sum(
         steps_to_shelter(region, (r, c))
         for r, row in enumerate(region)
@@ -41,8 +40,6 @@ def part1(text: str) -> int:
 
 
 class Room:
-    """One robot's room, with its tiles numbered (the robot starts on tile 0)."""
-
     def __init__(self, region: list[str], start: tuple[int, int]):
         tiles = [start]
         number = {start: 0}
@@ -54,7 +51,6 @@ class Room:
                     tiles.append(tile)
         self.size = len(tiles)
         self.shelters = {i for i, (r, c) in enumerate(tiles) if region[r][c] == "S"}
-        # after[m][i] = tile the robot ends up on if it's on tile i and hears move m
         self.after = [
             [number.get((r + dr, c + dc), i) for i, (r, c) in enumerate(tiles)]
             for dr, dc in MOVES
@@ -62,7 +58,6 @@ class Room:
 
 
 def pair_distances(a: Room, b: Room) -> dict[tuple[int, int], int]:
-    # fewest broadcasts to get just these two robots home, from every pair of tiles
     before = {}
     for state in product(range(a.size), range(b.size)):
         for m in range(4):
@@ -86,8 +81,6 @@ def fewest_broadcasts(region: list[str]) -> int:
         for c, tile in enumerate(row)
         if tile == "@"
     ]
-    # searching every robot at once is far too big, but any two robots on their
-    # own are easy, and the whole group can't be faster than its slowest pair
     pairs = [
         (i, j, pair_distances(rooms[i], rooms[j]))
         for i, j in combinations(range(len(rooms)), 2)
