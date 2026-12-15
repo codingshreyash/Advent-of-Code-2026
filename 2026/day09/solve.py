@@ -80,8 +80,163 @@ def part1(text: str) -> int:
     return print_time(deduce(parse(text)))
 
 
+
+class Contradiction(Exception):
+    pass
+
+
+class Board:
+    """Tracks which links between neighbouring tiles are on/off, and can undo."""
+
+    def __init__(self, grid: list[list[str]]):
+        self.grid = grid
+        self.h, self.w = len(grid), len(grid[0])
+        cells = [(r, c) for r in range(self.h) for c in range(self.w) if grid[r][c] != "#"]
+        self.total = len(cells)
+        self.links = []  # (cell a, cell b)
+        self.link_id = {}
+        self.around = {cell: [] for cell in cells}
+        for r, c in cells:
+            for nr, nc in ((r + 1, c), (r, c + 1)):
+                if (nr, nc) in self.around:
+                    self.link_id[(r, c), (nr, nc)] = len(self.links)
+                    self.around[r, c].append(len(self.links))
+                    self.around[nr, nc].append(len(self.links))
+                    self.links.append(((r, c), (nr, nc)))
+        self.state = [None] * len(self.links)
+        self.used = {cell: 0 for cell in cells}
+        # for the two ends of each unfinished piece of wire: the other end, and its length
+        self.far = {cell: cell for cell in cells}
+        self.size = {cell: 1 for cell in cells}
+        self.undo = []
+
+    def remember(self, table, key):
+        self.undo.append((table, key, table[key]))
+
+    def rollback(self, mark: int):
+        while len(self.undo) > mark:
+            table, key, old = self.undo.pop()
+            table[key] = old
+
+    def between(self, a, b):
+        return self.link_id.get((a, b), self.link_id.get((b, a)))
+
+    def assign(self, first: list[tuple[int, bool]]):
+        todo = list(first)
+        while todo:
+            link, on = todo.pop()
+            if self.state[link] is not None:
+                if self.state[link] != on:
+                    raise Contradiction
+                continue
+            self.remember(self.state, link)
+            self.state[link] = on
+            a, b = self.links[link]
+            if on:
+                if self.used[a] == 2 or self.used[b] == 2:
+                    raise Contradiction
+                for cell in (a, b):
+                    self.remember(self.used, cell)
+                    self.used[cell] += 1
+                if self.far[a] == b:
+                    # this closes a loop, which is only ok if it's the whole board
+                    if self.size[a] != self.total:
+                        raise Contradiction
+                else:
+                    end_a, end_b = self.far[a], self.far[b]
+                    length = self.size[a] + self.size[b]
+                    for end, other in ((end_a, end_b), (end_b, end_a)):
+                        self.remember(self.far, end)
+                        self.remember(self.size, end)
+                        self.far[end] = other
+                        self.size[end] = length
+                    shortcut = self.between(end_a, end_b)
+                    if shortcut not in (None, link) and length < self.total:
+                        todo.append((shortcut, False))
+            for cell in (a, b):
+                unknown = [l for l in self.around[cell] if self.state[l] is None]
+                if self.used[cell] + len(unknown) < 2:
+                    raise Contradiction
+                if self.used[cell] == 2:
+                    todo.extend((l, False) for l in unknown)
+                elif self.used[cell] + len(unknown) == 2:
+                    todo.extend((l, True) for l in unknown)
+
+    def works(self, link: int, on: bool) -> bool:
+        mark = len(self.undo)
+        try:
+            self.assign([(link, on)])
+            return True
+        except Contradiction:
+            return False
+        finally:
+            self.rollback(mark)
+
+    def start(self):
+        known = []
+        for (r, c), links in self.around.items():
+            if len(links) == 2:
+                known.extend((l, True) for l in links)
+            if self.grid[r][c] not in SHAPES:
+                continue
+            for (dr, dc), on in zip(SIDES, SHAPES[self.grid[r][c]]):
+                link = self.between((r, c), (r + dr, c + dc))
+                if link is not None:
+                    known.append((link, on))
+                elif on:
+                    raise Contradiction
+        self.assign(known)
+
+    def solve(self) -> bool:
+        # first rule out anything that immediately breaks, then guess
+        progress = True
+        while progress:
+            progress = False
+            for link in range(len(self.links)):
+                if self.state[link] is not None:
+                    continue
+                if not self.works(link, True):
+                    self.assign([(link, False)])
+                    progress = True
+                elif not self.works(link, False):
+                    self.assign([(link, True)])
+                    progress = True
+        if None not in self.state:
+            return True
+        link = self.state.index(None)
+        for on in (True, False):
+            mark = len(self.undo)
+            try:
+                self.assign([(link, on)])
+                if self.solve():
+                    return True
+            except Contradiction:
+                pass
+            self.rollback(mark)
+        return False
+
+    def shapes(self) -> list[list[str]]:
+        by_sides = {v: k for k, v in SHAPES.items()}
+        out = [row[:] for row in self.grid]
+        for (r, c) in self.around:
+            sides = []
+            for dr, dc in SIDES:
+                link = self.between((r, c), (r + dr, c + dc))
+                sides.append(link is not None and self.state[link] is True)
+            out[r][c] = by_sides[tuple(sides)]
+        return out
+
+
+def part2(text: str) -> int:
+    board = Board(parse(text))
+    board.start()
+    assert board.solve()
+    return print_time(board.shapes())
+
+
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else "input.txt"
     with open(path) as f:
         text = f.read()
     print(part1(text))
+    print(part2(text))
